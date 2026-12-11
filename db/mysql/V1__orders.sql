@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS d2f_lp4_orders (id int NOT NULL PRIMARY KEY, note varchar(100) NOT NULL);
