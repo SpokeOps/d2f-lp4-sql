@@ -20,10 +20,20 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and push
         id: push
+        env:
+          # d2f 11 Dec: the workflow token was denied on a new org package; an org owner's token, set as a short-lived
+          # secret by the lead and deleted after the build, pushes instead. Without it the workflow token is used.
+          GHCR_PUSH_TOKEN: ${{ secrets.GHCR_PUSH_TOKEN }}
+          GHCR_PUSH_USER: ${{ vars.GHCR_PUSH_USER }}
+          FALLBACK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/d2f-lp4-sql"
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if [ -n "${GHCR_PUSH_TOKEN:-}" ]; then
+            printf '%s' "$GHCR_PUSH_TOKEN" | docker login ghcr.io -u "${GHCR_PUSH_USER:-x}" --password-stdin
+          else
+            printf '%s' "$FALLBACK_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          fi
           docker build -f Dockerfile.sql-image \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             -t "$IMAGE:${GITHUB_SHA}" .
